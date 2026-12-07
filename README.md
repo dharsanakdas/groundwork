@@ -31,6 +31,7 @@ Every account uses the password **`Demo@1234`**.
 | Org Admin | `admin@northbeam.example` | Everything in Northbeam Builders, second-stage invoice approvals, approval rules |
 | Project Manager | `pm1@northbeam.example` | Projects they manage, approvals waiting on them |
 | Site Engineer | `engineer1@northbeam.example` | Board, material requests, milestone submission |
+| Site Engineer 2 | `engineer3@northbeam.example` | A second engineer on a different project, for the concurrent stock request |
 | Contractor | `contractor1@northbeam.example` | "My work": own assignments, tasks, invoices only |
 
 The other two organizations follow the same pattern: `admin@kestrel.example`, `pm2@redfern.example`, `engineer3@kestrel.example`, `contractor2@redfern.example` and so on (`pm1-2`, `engineer1-3`, `contractor1-3`).

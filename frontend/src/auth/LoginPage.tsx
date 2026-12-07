@@ -9,6 +9,8 @@ const DEMO_ACCOUNTS = [
   { label: 'Org admin', email: 'admin@northbeam.example' },
   { label: 'Project manager', email: 'pm1@northbeam.example' },
   { label: 'Site engineer', email: 'engineer1@northbeam.example' },
+  // a second engineer on a different project, for the concurrent inventory request demo
+  { label: 'Site engineer 2', email: 'engineer3@northbeam.example' },
   { label: 'Contractor', email: 'contractor1@northbeam.example' },
 ];
 const DEMO_PASSWORD = 'Demo@1234';
