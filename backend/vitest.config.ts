@@ -5,6 +5,8 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
+    // docker-compose sets NODE_ENV=development for the dev server; tests must not inherit it
+    env: { NODE_ENV: 'test' },
     setupFiles: ['./tests/setup.ts'],
     testTimeout: 30_000,
     hookTimeout: 120_000,
