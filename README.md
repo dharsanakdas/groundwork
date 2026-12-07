@@ -4,6 +4,8 @@ A multi-tenant platform for construction companies to run their sites: projects 
 
 Built with Express + TypeScript, MongoDB (Mongoose), Socket.IO, and React + TypeScript (Vite). All data is fake.
 
+**Bonus items included:** Gantt timeline, recurring tasks, configurable approval workflows, field-aware conflict resolution, and CI (GitHub Actions).
+
 ---
 
 ## Run it
@@ -11,8 +13,8 @@ Built with Express + TypeScript, MongoDB (Mongoose), Socket.IO, and React + Type
 You need Docker Desktop (or Docker Engine + Compose v2).
 
 ```bash
-git clone <this-repo> groundwork && cd groundwork
-cp .env.example .env                      # then put any long random string in JWT_SECRET
+git clone https://github.com/dharsanakdas/groundwork.git && cd groundwork
+cp .env.example .env                      # works as is locally; set your own JWT_SECRET anywhere else
 docker compose up -d --build              # mongo (replica set), api :4000, web :5173
 docker compose exec api npm run seed      # wipes the database and loads demo data
 ```
@@ -33,7 +35,7 @@ Every account uses the password **`Demo@1234`**.
 
 The other two organizations follow the same pattern: `admin@kestrel.example`, `pm2@redfern.example`, `engineer3@kestrel.example`, `contractor2@redfern.example` and so on (`pm1-2`, `engineer1-3`, `contractor1-3`).
 
-Seeded volume: 3 organizations, 28 users, 10 projects, 130 tasks, 21 contractors, 54 materials, 30+ approval requests (pending, approved, rejected and paid), plus expenses, stock movements and activity history.
+Seeded volume: 3 organizations, 28 users, 10 projects, 130 tasks, 21 contractors, 54 materials, 43 approval requests (pending, approved, rejected and paid), plus expenses, stock movements and activity history.
 
 ### Run the tests
 
@@ -60,7 +62,7 @@ With the stack running and freshly seeded:
 docker compose exec api npm run race-demo
 ```
 
-It signs in as two site engineers on different projects and fires both requests for 60% of the remaining "OPC Cement 53 Grade" in the same instant. One gets `201`, the other `409 Not enough ... available`, and the final numbers show `reserved <= on hand`.
+It signs in as two site engineers on different projects and fires both requests for 60% of the remaining "OPC Cement 53 Grade" in the same instant. One gets `201`, the other `409 Not enough ... available`, and the final numbers show `reserved <= on hand`. Each run keeps its reservation, so re-seed before running it again.
 
 ---
 
@@ -135,27 +137,23 @@ MongoDB checks and increments atomically on the document, so two simultaneous re
 
 ## Decisions
 
-**What I chose and why**
+**Chose**
 
-- **Reserve on request, not on approval.** If stock were only reserved at approval, two engineers could both be told "requested" and one of them would be disappointed later. Holding at request time makes the conflict visible immediately, to the person who can do something about it. The cost is that pending requests tie up stock; a manager can reject or the engineer can cancel to free it.
-- **Atomic conditional updates as the primary guard, transactions around them.** The `$expr` filter is what actually prevents over-allocation, and it would hold even without transactions. Transactions keep the related writes (request, ledger, approval) consistent. That's why the compose file runs MongoDB as a single-node replica set.
-- **Optimistic concurrency with a version field instead of locks.** Site teams edit the same board from phones and laptops with patchy connections; locks would go stale. Versions plus a field-aware retry cover the common case (two different edits) automatically and only ask the user when the edits actually collide.
-- **One generic approval engine.** Material requests, invoices and milestones share the same stage logic, history and UI; each type only supplies its side effects. Adding a fourth type is a few lines.
-- **Re-reading the user on every request.** The JWT only holds the user id. It costs one indexed lookup per request but deactivation and role changes apply immediately.
-- **404 for other tenants' ids.** Avoids confirming that an id exists elsewhere.
-- **Seeder goes through the real services.** The demo approvals, holds and ledger entries obey the same rules as the app, so the seeded data is a test in itself.
-- **Plain CSS with a small token set** instead of a component library, to keep the UI light and specific to this product.
+- **Reserve stock when it's requested, not when it's approved.** The engineer who can't get the stock finds out immediately instead of after approval. Cost: pending requests tie up stock until approved, rejected or cancelled.
+- **One atomic conditional update as the guard, a transaction around it.** `quantity - reserved >= qty` checked and incremented in a single write is what prevents over-allocation; the transaction keeps the request, ledger and approval consistent with it (hence MongoDB as a replica set).
+- **Version numbers instead of locks for task edits.** Locks go stale on flaky site connections. Different-field edits merge automatically; only real collisions ask the user.
+- **One approval engine for all three request types.** Same stages, history and UI; each type only adds its side effects.
+- **User re-read from the database on every request.** The token holds only the user id, so deactivation and role changes apply immediately.
+- **404 for other tenants' ids**, so ids can't be probed.
+- **Seeder runs through the real services**, so demo data follows the same rules as the app.
 
-**What I skipped or simplified, and why**
+**Skipped, and why**
 
-- **Search uses case-insensitive regex on a few fields**, applied after the `orgId` index narrows the scan. That's fine for thousands of rows per tenant; at larger scale I'd use Atlas Search or a text index with prefix matching.
-- **Offline sync.** The app tolerates dropped connections (optimistic UI, recovery, refetch) but doesn't queue writes made while fully offline.
-- **Redis.** Not needed at this size. It would be the next step for running more than one API instance: the Socket.IO Redis adapter for cross-instance events, and caching the dashboard aggregations.
-- **Custom roles.** Roles are fixed to the five required; approval chains are configurable instead, which covers most of what companies actually want to vary.
-- **Files are stored on local disk** (a Docker volume). Swapping `upload.ts` for S3/GCS with signed URLs would be the production path.
-- **Email/SMS delivery** for notifications is not wired; they're in-app and real-time only.
-- **The deadline job runs inside the API process** on an interval. With several instances it should move to a queue so it runs once.
-- **Refresh tokens / password reset** are out of scope; tokens last 12 hours.
+- **Offline sync:** dropped connections are handled (optimistic UI, recovery, refetch), but writes made while fully offline aren't queued.
+- **Redis:** unnecessary for one API instance. Next step for scaling out: the Socket.IO Redis adapter and cached dashboard aggregations.
+- **Custom roles:** the five required roles are fixed; approval chains are configurable instead.
+- **Full-text search:** case-insensitive regex after the `orgId` index narrows the scan. Fine per tenant at this size; Atlas Search at scale.
+- **Cloud file storage, email/SMS, refresh tokens:** files sit on a Docker volume, notifications are in-app only, tokens last 12 hours. Each is a contained swap later.
 
 ---
 
@@ -187,9 +185,11 @@ Socket events (server → client): `task:created|updated|deleted`, `comment:crea
 
 ## Running without Docker
 
-Start MongoDB as a replica set yourself (transactions need it), then:
+Needs Node 20+ and MongoDB running as a replica set (transactions need it). In two terminals, from the repo root:
 
 ```bash
 cd backend && cp .env.example .env && npm install && npm run seed && npm run dev
+```
+```bash
 cd frontend && npm install && npm run dev
 ```
