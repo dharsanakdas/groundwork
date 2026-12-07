@@ -346,6 +346,9 @@ section.card {
 .inline-form input {
   max-width: 260px;
 }
+.inline-form--flush {
+  margin-top: 0;
+}
 .inline-form input[type='date'] {
   max-width: 160px;
 }

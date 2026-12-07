@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { errorMessage } from '../../api/client';
 import { useAuth } from '../../auth/AuthProvider';
 import { DataTable, type Column } from '../../components/DataTable';
@@ -7,12 +8,14 @@ import { Badge } from '../../components/ui';
 import { date, money, number, refId, refName } from '../../lib/format';
 import type { MaterialRequest } from '../../types';
 import { inventoryApi } from './api';
+import { IssueMaterialModal } from './IssueMaterialModal';
 
 /** Material requests with the actions the current user may take on each row. */
 export function RequestTable({ rows, showProject = true, sort, onSort }: { rows: MaterialRequest[]; showProject?: boolean; sort?: string; onSort?: (s: string) => void }) {
   const { user, can } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
+  const [issuing, setIssuing] = useState<MaterialRequest | null>(null);
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['material-requests'] });
     queryClient.invalidateQueries({ queryKey: ['materials'] });
@@ -26,22 +29,6 @@ export function RequestTable({ rows, showProject = true, sort, onSort }: { rows:
     },
     onError: (err) => toast.error("Couldn't cancel", errorMessage(err)),
   });
-
-  const consume = useMutation({
-    mutationFn: ({ r, qty }: { r: MaterialRequest; qty: number }) => inventoryApi.consume(r._id, qty),
-    onSuccess: (r) => {
-      toast.success('Issued to site', r.status === 'fulfilled' ? 'Request fully issued.' : undefined);
-      refresh();
-    },
-    onError: (err) => toast.error("Couldn't issue", errorMessage(err)),
-  });
-
-  const issue = (r: MaterialRequest) => {
-    const left = r.quantity - r.consumed;
-    const answer = window.prompt(`How many ${refName(r.materialId, 'unit')} were taken to site? (up to ${left})`, String(left));
-    const qty = Number(answer);
-    if (answer && Number.isInteger(qty) && qty > 0) consume.mutate({ r, qty });
-  };
 
   const columns: Column<MaterialRequest>[] = [
     {
@@ -83,7 +70,7 @@ export function RequestTable({ rows, showProject = true, sort, onSort }: { rows:
             </button>
           )}
           {r.status === 'approved' && can('material:consume') && (
-            <button className="btn btn--sm" onClick={() => issue(r)} disabled={consume.isPending}>
+            <button className="btn btn--sm" onClick={() => setIssuing(r)}>
               Issue
             </button>
           )}
@@ -92,5 +79,10 @@ export function RequestTable({ rows, showProject = true, sort, onSort }: { rows:
     },
   ];
 
-  return <DataTable rows={rows} columns={columns} sort={sort} onSort={onSort} />;
+  return (
+    <>
+      <DataTable rows={rows} columns={columns} sort={sort} onSort={onSort} />
+      {issuing && <IssueMaterialModal request={issuing} onClose={() => setIssuing(null)} />}
+    </>
+  );
 }
