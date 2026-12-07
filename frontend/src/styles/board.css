@@ -1,0 +1,234 @@
+/* ---------- kanban ---------- */
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+  gap: 12px;
+  align-items: start;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.column {
+  background: #ece9e2;
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 290px);
+  min-height: 160px;
+  border-top: 3px solid var(--line-strong);
+  transition: background 0.12s;
+}
+.column--in_progress {
+  border-top-color: var(--primary);
+}
+.column--review {
+  border-top-color: var(--violet);
+}
+.column--done {
+  border-top-color: var(--ok);
+}
+.column.is-over {
+  background: #e3e8ec;
+}
+.column__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px 6px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.column__count {
+  background: rgba(31, 42, 51, 0.08);
+  border-radius: 99px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.column__body {
+  padding: 4px 8px 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 80px;
+}
+.column__empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 18px 0;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.task-slot {
+  border-radius: var(--radius-sm);
+  touch-action: none;
+  position: relative;
+}
+.task-slot.is-over::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -5px;
+  height: 2px;
+  background: var(--primary);
+  border-radius: 2px;
+}
+
+.task-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 9px 10px;
+  box-shadow: 0 1px 1px rgba(31, 42, 51, 0.05);
+  cursor: grab;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.task-card:hover {
+  border-color: var(--line-strong);
+}
+.task-card.is-dragging {
+  box-shadow: var(--shadow-lg);
+  transform: rotate(1.5deg);
+  cursor: grabbing;
+}
+.task-card.is-done .task-card__title {
+  color: var(--ink-2);
+}
+.task-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.task-card__repeat {
+  font-size: 11px;
+  color: var(--muted);
+}
+.task-card__title {
+  font-weight: 500;
+  line-height: 1.35;
+}
+.task-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.task-card__meta .avatar {
+  margin-left: auto;
+}
+.task-card__blocked {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+/* ---------- gantt ---------- */
+.gantt {
+  overflow-x: auto;
+}
+.gantt__row,
+.gantt__scale {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  align-items: center;
+  min-width: 860px;
+}
+.gantt__row {
+  height: 28px;
+}
+.gantt__row--phase {
+  height: 34px;
+  font-weight: 600;
+  border-top: 1px solid var(--line);
+}
+.gantt__label {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 12px;
+}
+.gantt__row:not(.gantt__row--phase) .gantt__label {
+  padding-left: 14px;
+  color: var(--ink-2);
+}
+.gantt__track {
+  position: relative;
+  height: 100%;
+}
+.gantt__scale {
+  height: 26px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 4px;
+}
+.gantt__tick {
+  position: absolute;
+  top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+  padding-left: 4px;
+  height: 18px;
+}
+.gantt__today {
+  position: absolute;
+  top: 0;
+  bottom: -2000px;
+  width: 2px;
+  background: rgba(194, 65, 45, 0.5);
+  z-index: 1;
+}
+.gantt__phase {
+  position: absolute;
+  top: 9px;
+  height: 16px;
+  border-radius: 3px;
+  background: #d9dfe4;
+}
+.gantt__phase--in_progress {
+  background: #c7d8e6;
+}
+.gantt__phase--completed {
+  background: #cfe3d1;
+}
+.gantt__bar {
+  position: absolute;
+  top: 8px;
+  height: 12px;
+  border-radius: 3px;
+  min-width: 4px;
+}
+.gantt__bar--todo {
+  background: #a3acb4;
+}
+.gantt__bar--in_progress,
+.gantt__bar--review {
+  background: var(--primary);
+}
+.gantt__bar--done {
+  background: var(--ok);
+}
+.gantt__bar.is-late,
+.gantt__key.is-late {
+  background: var(--danger);
+}
+.gantt__legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.gantt__key {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+  margin-left: 10px;
+  position: static;
+}
